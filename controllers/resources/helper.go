@@ -184,9 +184,15 @@ func UpdateResource(reqLogger *logr.Logger, client c.Client,
 	if err != nil {
 		// Delete and create is only safe when the expected resource can be created. Otherwise the delete would
 		// remove the working resource (e.g. a running Deployment) and the create would fail with the same error.
+		// Only Invalid errors prove that the resource is rejected. Other dry-run failures (webhook denials of dry-run
+		// requests, timeouts, RBAC) say nothing about the resource, so they must not block the delete and recreate fallback.
 		if dryRunErr := dryRunCreate(client, expectedResource); dryRunErr != nil {
-			return reconcile.Result{}, fmt.Errorf("could not update %s %s/%s and the expected resource is rejected by the API server, "+
-				"the existing one is left unchanged: %w", resTypeString, foundResource.GetNamespace(), foundResource.GetName(), dryRunErr)
+			if apierrors.IsInvalid(dryRunErr) {
+				return reconcile.Result{}, fmt.Errorf("could not update %s %s/%s and the expected resource is rejected by the API server, "+
+					"the existing one is left unchanged: %w", resTypeString, foundResource.GetNamespace(), foundResource.GetName(), dryRunErr)
+			}
+			(*reqLogger).Info("Dry-run create failed with an error other than Invalid, continuing with delete and recreate",
+				"Namespace", foundResource.GetNamespace(), "Name", foundResource.GetName(), "error", dryRunErr.Error())
 		}
 
 		// only need to delete resource as new will be recreated on next reconciliation

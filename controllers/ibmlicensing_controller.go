@@ -367,7 +367,7 @@ func (r *IBMLicensingReconciler) runReconcileFunctions(instance *operatorv1alpha
 	reconcileFunctions []interface{}) (reconcile.Result, error) {
 	for _, reconcileFunction := range reconcileFunctions {
 		recResult, err := reconcileFunction.(reconcileLSFunctionType)(instance)
-		if err != nil {
+		if err != nil && !apierrors.IsConflict(err) {
 			r.Recorder.Event(instance, corev1.EventTypeWarning, "ReconcileFailed", err.Error())
 		}
 		if err != nil || recResult.Requeue {
@@ -859,7 +859,6 @@ func (r *IBMLicensingReconciler) reconcileNetworkPolicy(instance *operatorv1alph
 
 func (r *IBMLicensingReconciler) reconcileDeployment(instance *operatorv1alpha1.IBMLicensing) (reconcile.Result, error) {
 	reqLogger := r.Log.WithValues("reconcileDeployment", "Entry", "instance.GetName()", instance.GetName())
-
 	expectedDeployment := service.GetLicensingDeployment(instance)
 
 	foundDeployment := &appsv1.Deployment{}
