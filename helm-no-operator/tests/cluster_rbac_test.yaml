@@ -1,0 +1,156 @@
+---
+
+suite: ILS no-operator cluster RBAC tests
+
+templates:
+  - templates/cluster-rbac.yaml
+
+release:
+  namespace: test-ns
+
+set:
+  ibmLicensing.namespace: test-ns
+  ibmLicensing.createRBAC: true
+  ibmLicensing.createRBACReaderRole: false
+
+tests:
+  # --- nssEnabled: false ---
+
+  - it: renders only the unrestricted ClusterRole and ClusterRoleBinding when nssEnabled is false
+    set:
+      ibmLicensing.spec.features.nssEnabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: ibm-license-service
+        documentIndex: 0
+      - equal:
+          path: kind
+          value: ClusterRole
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: ibm-license-service
+        documentIndex: 1
+      - equal:
+          path: kind
+          value: ClusterRoleBinding
+        documentIndex: 1
+
+  # --- nssEnabled: true ---
+
+  - it: renders no cluster-scoped RBAC when nssEnabled is true and all cluster features are disabled
+    set:
+      ibmLicensing.spec.features:
+        nssEnabled: true
+        nodeCpuCappingEnabled: false
+        kubeRBACAuthEnabled: false
+        customResourcesEnabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: restricted ClusterRole has namespaces and nodes rules when only nodeCpuCappingEnabled is true
+    set:
+      ibmLicensing.spec.features:
+        nssEnabled: true
+        nodeCpuCappingEnabled: true
+        kubeRBACAuthEnabled: false
+        customResourcesEnabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: ibm-license-service-restricted
+        documentIndex: 0
+      - equal:
+          path: rules
+          value:
+            - apiGroups:
+                - ""
+              resources:
+                - namespaces
+              verbs:
+                - get
+                - list
+            - apiGroups:
+                - ""
+              resources:
+                - nodes
+              verbs:
+                - get
+                - list
+        documentIndex: 0
+      - equal:
+          path: kind
+          value: ClusterRoleBinding
+        documentIndex: 1
+      - equal:
+          path: roleRef.name
+          value: ibm-license-service-restricted
+        documentIndex: 1
+
+  - it: restricted ClusterRole carries kube-RBAC auth rules when kubeRBACAuthEnabled is true
+    set:
+      ibmLicensing.spec.features:
+        nssEnabled: true
+        nodeCpuCappingEnabled: false
+        kubeRBACAuthEnabled: true
+        customResourcesEnabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - lengthEqual:
+          path: rules
+          count: 3
+        documentIndex: 0
+
+  - it: restricted ClusterRole carries custom resource rules when customResourcesEnabled is true
+    set:
+      ibmLicensing.spec.features:
+        nssEnabled: true
+        nodeCpuCappingEnabled: false
+        kubeRBACAuthEnabled: false
+        customResourcesEnabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: rules[1].apiGroups[0]
+          value: operator.ibm.com
+        documentIndex: 0
+
+  # --- reader role ---
+
+  - it: renders the reader ClusterRole and ClusterRoleBinding when createRBACReaderRole is true
+    set:
+      ibmLicensing.createRBACReaderRole: true
+      ibmLicensing.spec.features:
+        nssEnabled: true
+        nodeCpuCappingEnabled: false
+        kubeRBACAuthEnabled: false
+        customResourcesEnabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: ibm-licensing-default-reader
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: ibm-licensing-default-reader
+        documentIndex: 1
+
+  # --- createRBAC: false ---
+
+  - it: renders nothing when createRBAC is false
+    set:
+      ibmLicensing.createRBAC: false
+      ibmLicensing.spec.features.nssEnabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
