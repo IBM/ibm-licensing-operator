@@ -38,6 +38,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/tools/record"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -84,11 +85,21 @@ func (r *IBMLicensingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&operatorv1alpha1.IBMLicensing{}).
 		Owns(&appsv1.Deployment{}).
 		Owns(&corev1.Service{}).
+		Owns(&corev1.Secret{}).
+		Owns(&corev1.ConfigMap{}).
 		Watches(
 			&corev1.ConfigMap{},
 			handler.EnqueueRequestsFromMapFunc(r.enqueueAllIBMLicensing),
 			builder.WithPredicates(predicate.NewPredicateFuncs(func(obj client.Object) bool {
 				return obj.GetName() == UmsExcludeNamespaceConfigMapName
+			})),
+		).
+		Watches(
+			&corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(r.enqueueAllIBMLicensing),
+			builder.WithPredicates(predicate.NewPredicateFuncs(func(obj client.Object) bool {
+				return obj.GetNamespace() == r.OperatorNamespace &&
+					obj.GetName() == service.LicenseServiceInternalCertName
 			})),
 		)
 
@@ -106,13 +117,15 @@ func (r *IBMLicensingReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return watcher.Complete(r)
 }
 
-// returns reconcile requests for all IBMLicensing instances
-// used as a Watch handler so that any change to a UMS exclude-namespace ConfigMap
-// triggers a reconcile of every IBMLicensing CR on the cluster
+/*
+returns reconcile requests for all IBMLicensing instances
+used as a Watch handler so that any change to a watched resource (e.g. UMS exclude-namespace ConfigMap,
+or Service CA internal cert Secret) triggers a reconcile of every IBMLicensing CR on the cluster
+*/
 func (r *IBMLicensingReconciler) enqueueAllIBMLicensing(_ context.Context, _ client.Object) []reconcile.Request {
 	ibmLicensingList := &operatorv1alpha1.IBMLicensingList{}
 	if err := r.Client.List(context.TODO(), ibmLicensingList); err != nil {
-		r.Log.Error(err, "Failed to list IBMLicensing instances for UMS ConfigMap reconcile trigger")
+		r.Log.Error(err, "Failed to list IBMLicensing instances for reconcile trigger")
 		return nil
 	}
 	requests := make([]reconcile.Request, 0, len(ibmLicensingList.Items))
@@ -1811,15 +1824,26 @@ func (r *IBMLicensingReconciler) mergeExcludeNamespacesFromUmsConfigMaps(instanc
 		return err
 	}
 
-	// flatten: each CM value may itself be a comma-separated list; split and trim all entries
+	// flatten: each CM value may itself be a comma-separated list; split and trim all entries.
+	// Only literal namespace names (DNS-1123 labels) are accepted, so wildcards and regex patterns
+	// (e.g. ".*") coming from these ConfigMaps are ignored
 	var umsNamespaces []string
 	for _, cm := range cmList.Items {
 		if cm.Name == UmsExcludeNamespaceConfigMapName {
 			if val, ok := cm.Data[umsExcludeNamespaceDataKey]; ok && val != "" {
 				for ns := range strings.SplitSeq(val, ",") {
-					if trimmed := strings.TrimSpace(ns); trimmed != "" {
-						umsNamespaces = append(umsNamespaces, trimmed)
+					trimmed := strings.TrimSpace(ns)
+					if trimmed == "" {
+						continue
 					}
+					// IsDNS1123Label returns validation errors; non-empty means the entry is not a valid
+					// namespace name (lowercase alphanumerics and '-', max 63 chars), e.g. a wildcard or regex
+					if len(validation.IsDNS1123Label(trimmed)) > 0 {
+						reqLogger.Info(fmt.Sprintf("Ignoring %q entry %q from %s ConfigMap in namespace %s: not a valid namespace name",
+							umsExcludeNamespaceDataKey, trimmed, UmsExcludeNamespaceConfigMapName, cm.Namespace))
+						continue
+					}
+					umsNamespaces = append(umsNamespaces, trimmed)
 				}
 			}
 		}
