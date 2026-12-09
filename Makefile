@@ -15,9 +15,9 @@
 #
 
 # Current Operator version
-CSV_VERSION ?= 4.2.27
+CSV_VERSION ?= 4.2.28
 CSV_VERSION_DEVELOPMENT ?= development
-OLD_CSV_VERSION ?= 4.2.26
+OLD_CSV_VERSION ?= 4.2.27
 
 # Tools versions
 OPM_VERSION ?= v1.64.0
