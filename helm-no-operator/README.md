@@ -9,7 +9,7 @@ Red Hat OpenShift Container Platform 4.10 or newer on Linux x86_64, ppc64le, and
 ## Prerequisites
 
 - Helm 3
-- Cluster-admin rights (CRDs and ClusterRoles are installed by this chart)
+- Cluster-admin rights (ClusterRoles are installed by this chart, and CRDs as well when `ibmLicensing.spec.features.customResourcesEnabled` is `true`). No cluster-scoped resources are created when `nssEnabled: true`, `nodeCpuCappingEnabled: false`, `kubeRBACAuthEnabled: false`, `customResourcesEnabled: false` and `createRBACReaderRole: false`
 - An image pull secret in the target namespace (default name: `ibm-entitlement-key`)
 
 ## Configuration
@@ -37,7 +37,7 @@ Red Hat OpenShift Container Platform 4.10 or newer on Linux x86_64, ppc64le, and
 |-----------|-------------|---------|
 | `ibmLicensing.createRBAC` | Create ServiceAccounts, Roles, RoleBindings, ClusterRoles, and ClusterRoleBindings. Set to `false` when a cluster administrator pre-creates all RBAC resources | `true` |
 | `ibmLicensing.createRBACInWatchedNamespaces` | Create RBAC in each watched namespace (required when `nssEnabled: true`) | `true` |
-| `ibmLicensing.createRBACReaderRole` | Create `ibm-licensing-default-reader` ClusterRole and binding for API consumers | `true` |
+| `ibmLicensing.createRBACReaderRole` | Create `ibm-licensing-default-reader` ClusterRole and binding for API consumers. Set to `false` to avoid cluster-scoped RBAC | `true` |
 
 ### Features
 
@@ -47,10 +47,10 @@ Red Hat OpenShift Container Platform 4.10 or newer on Linux x86_64, ppc64le, and
 | `ibmLicensing.spec.httpsEnable` | Serve the API over HTTPS | `true` |
 | `ibmLicensing.spec.httpsCertsSource` | TLS certificate source | `external` |
 | `ibmLicensing.spec.enableInstanaMetricCollection` | Enable Instana metric collection | `false` |
-| `ibmLicensing.spec.features.nssEnabled` | Enable namespace-scope mode. When `true`, the restricted service account and per-namespace RBAC are used | `false` |
+| `ibmLicensing.spec.features.nssEnabled` | Enable namespace-scope mode. When `true`, the restricted service account and per-namespace RBAC are used, and workloads are read only from `watchNamespace`. The restricted ClusterRole and ClusterRoleBinding are then created only if `nodeCpuCappingEnabled`, `kubeRBACAuthEnabled` or `customResourcesEnabled` is `true` | `false` |
 | `ibmLicensing.spec.features.nodeCpuCappingEnabled` | Include node-level CPU capping | `true` |
 | `ibmLicensing.spec.features.kubeRBACAuthEnabled` | Protect the API with kube RBAC token review | `true` |
-| `ibmLicensing.spec.features.customResourcesEnabled` | Read `IBMLicensing*` custom resources | `true` |
+| `ibmLicensing.spec.features.customResourcesEnabled` | Install the `IBMLicensing*` CRDs and read the `IBMLicensing*` custom resources. When `false`, the CRDs are not installed and the related RBAC rules are skipped. Changing it from `true` to `false` on an existing release makes Helm remove the CRDs, which deletes all existing `IBMLicensing*` custom resources | `true` |
 
 ### Resources
 
