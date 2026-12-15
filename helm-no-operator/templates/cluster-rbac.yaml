@@ -1,4 +1,6 @@
 {{- if .Values.ibmLicensing.createRBAC }}
+{{- $features := (.Values.ibmLicensing.spec).features | default dict }}
+{{- $restrictedClusterRBAC := and $features.nssEnabled (or $features.nodeCpuCappingEnabled $features.customResourcesEnabled $features.kubeRBACAuthEnabled) }}
 {{- if not ((.Values.ibmLicensing.spec).features).nssEnabled }}
 ---
 # Operand role (unrestricted): cluster-wide workload reads for the ibm-license-service operand SA. Rendered only when namespace-scope is off (nssEnabled != true).
@@ -80,8 +82,9 @@ rules:
       - create
   {{- end }}
 {{- end }}
+{{- if $restrictedClusterRBAC }}
 ---
-# Restricted operand role: backs the ibm-license-service-restricted SA when nssEnabled=true. Always rendered; it carries the namespaces read rule unconditionally, plus node (CPU capping), metadata/definition/querysource CR read (customResources), and kube-RBAC auth rules when those features are enabled.
+# Restricted operand role: backs the ibm-license-service-restricted SA when nssEnabled=true. Rendered only when nssEnabled=true and at least one cluster-scoped feature (nodeCpuCappingEnabled, customResourcesEnabled, kubeRBACAuthEnabled) is enabled; when all are disabled no cluster-scoped RBAC is created. It carries the namespaces read rule unconditionally, plus node (CPU capping), metadata/definition/querysource CR read (customResources), and kube-RBAC auth rules when those features are enabled.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -133,6 +136,7 @@ rules:
     verbs:
       - create
   {{- end }}
+{{- end }}
 {{- if .Values.ibmLicensing.createRBACReaderRole }}
 ---
 # Reader endpoint (NOT the operator): grants GET on the License Service HTTP URLs to the ibm-licensing-default-reader SA, consumed by API readers. Rendered only when createRBACReaderRole=true (default).
@@ -178,8 +182,9 @@ subjects:
     name: ibm-license-service
     namespace: {{ .Values.ibmLicensing.namespace }}
 {{- end }}
+{{- if $restrictedClusterRBAC }}
 ---
-# Binds the restricted operand ClusterRole to the ibm-license-service-restricted SA. Always rendered in lockstep with that ClusterRole.
+# Binds the restricted operand ClusterRole to the ibm-license-service-restricted SA. Gated in lockstep with that ClusterRole.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
@@ -197,6 +202,7 @@ subjects:
   - kind: ServiceAccount
     name: ibm-license-service-restricted
     namespace: {{ .Values.ibmLicensing.namespace }}
+{{- end }}
 {{- if .Values.ibmLicensing.createRBACReaderRole }}
 ---
 # Binds the reader ClusterRole to the ibm-licensing-default-reader SA (the reader-token identity). Rendered only when createRBACReaderRole=true (default).
