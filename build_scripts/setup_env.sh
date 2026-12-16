@@ -39,5 +39,6 @@ export GIT_BRANCH
 GIT_COMMIT="$(get_env git-commit)"
 export GIT_COMMIT
 echo $GIT_COMMIT
+
 DOCKER_REGISTRY="$(get_env DOCKER_REGISTRY)"
 export DOCKER_REGISTRY
