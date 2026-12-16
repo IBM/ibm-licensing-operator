@@ -36,13 +36,9 @@
     {
       "name": "code-review",
       "category": "review",
-      "description": "Thorough, precise code review of a GitHub pull request in the agent thread using the gh CLI. Takes a PR number (or a branch to find its open PR) and an optional change description; emits a PASS / CHANGES REQUESTED verdict and a prioritized list of required fixes.",
-      "commands": [
-        "gh pr list --head <branch> --state open --json number,title,headRefName,baseRefName,url",
-        "gh pr view <pr> --json number,title,body,baseRefName,headRefName,state,url,files",
-        "gh pr diff <pr>"
-      ],
-      "tags": ["review", "code-review", "pull-request", "gh", "quality", "verdict"]
+      "description": "Project rules for the automated Bob review in the Tekton PR pipeline: stack, what to flag at each severity (must-fix / should-fix / suggest) and what to skip.",
+      "commands": [],
+      "tags": ["review", "code-review", "pull-request", "tekton", "bob-review"]
     },
     {
       "name": "unit-test",

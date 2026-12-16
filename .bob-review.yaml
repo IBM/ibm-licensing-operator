@@ -1,0 +1,8 @@
+version: 1
+statusCheck:
+  # Keeps the check name of the previous review, so branch protection needs no change.
+  context: "tekton/bob-review/code-review"
+jira:
+  enabled: true
+  baseUrl: "https://ibm-software.atlassian.net"
+  projectKeys: ["ILS"]

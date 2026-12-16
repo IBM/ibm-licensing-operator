@@ -134,5 +134,4 @@ and why rejected.>
 - [[operator-sdk-guide]] - architecture context to ground a plan that touches the operator.
 - [[generate-manifests]] - if the plan changes the API/RBAC, the codegen it must include.
 - [[code-quality]] / [[unit-test]] - the gates a plan's "Testing & verification" should name.
-- [[code-review]] - reviews the change once the plan is implemented.
 - [[contributing]] - the pre-PR checklist a plan should end up satisfying.

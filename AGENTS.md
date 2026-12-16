@@ -15,7 +15,7 @@ with detailed, up-to-date instructions. See `.bob/skills/index.json` for the ful
 | Install / verify / clean the pinned local toolchain | **setup-tools** | `.bob/skills/setup-tools/SKILL.md` |
 | Format, tidy, vet, lint, secret-scan (pre-commit gate) | **code-quality** | `.bob/skills/code-quality/SKILL.md` |
 | Run controller tests (Ginkgo/envtest against a cluster) | **unit-test** | `.bob/skills/unit-test/SKILL.md` |
-| Review a pull request (via `gh`) and get a PASS / CHANGES REQUESTED verdict + fixes | **code-review** | `.bob/skills/code-review/SKILL.md` |
+| **Automated Bob review in the Tekton PR pipeline** - project rules for reviewing a PR / diff (what to flag at each severity, what to skip) | **code-review** | `.bob/skills/code-review/SKILL.md` |
 | Regenerate DeepCopy, CRDs, RBAC, OLM bundle, ArgoCD YAMLs | **generate-manifests** | `.bob/skills/generate-manifests/SKILL.md` |
 | Build / run / deploy the operator locally | **build-and-deploy** | `.bob/skills/build-and-deploy/SKILL.md` |
 | Build the stand-alone (no-operator) Helm charts | **build-helm-charts** | `.bob/skills/build-helm-charts/SKILL.md` |
@@ -26,7 +26,7 @@ with detailed, up-to-date instructions. See `.bob/skills/index.json` for the ful
 
 Typical inner loop: **implementation-plan** (for non-trivial tasks) → **setup-tools** →
 edit code → **generate-manifests** (if API/RBAC changed) → **code-quality** → **unit-test**
-→ **code-review** → **build-and-deploy** → **contributing** (pre-PR).
+→ **build-and-deploy** → **contributing** (pre-PR).
 
 ### Planning a task (implementation-plan skill)
 
@@ -44,22 +44,13 @@ Inputs: `task` (a path to a description file, or inline text — what/where/cons
 `output` (where to save the plan; the caller chooses — the skill asks if it's omitted).
 `context` is optional. See `.bob/skills/implementation-plan/SKILL.md`.
 
-### Reviewing a pull request (code-review skill)
+### Automated PR review (code-review skill)
 
-To review a PR in the agent thread, use the **code-review** skill. It uses the `gh` CLI to
-fetch the PR and its diff, runs an explicit review loop, and returns a
-PASS / CHANGES REQUESTED verdict plus a prioritized list of required fixes.
-
-```text
-# Ask the agent, e.g.:
-"Use the code-review skill to review PR #1234."
-"Use the code-review skill to review the PR open from branch <branch>."
-# Optionally add a short description of the change to focus the review.
-```
-
-Inputs: a `pr` number (preferred) or a `branch` (the skill finds the open PR from it via
-`gh pr list --head`); `description` is optional. Requires `gh` installed and authenticated
-(`gh auth status`). See `.bob/skills/code-review/SKILL.md`.
+**`code-review` is the skill for the automated Bob review that runs in the Tekton PR pipeline**
+(`bob-review` step in `.pipeline-config-pr.yaml`, configured by `.bob-review.yaml`). If you are
+Bob running in that pipeline, you start from this file: **read `.bob/skills/code-review/SKILL.md`
+before reviewing** and apply it - it gives the stack, what to report as must-fix / should-fix /
+suggest, and what to skip. It does not change how the review is run or its output format.
 
 > Keep this file current with the **refresh-agents-md** skill
 > (`.bob/skills/refresh-agents-md/SKILL.md`) whenever the Makefile targets, toolchain,

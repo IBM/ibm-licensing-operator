@@ -8,7 +8,11 @@ tasks:
       - docker-socket
     steps:
       - name: checks-setup
-        when: 'false'
+        when: 'true'
+        image: docker-na-public.artifactory.swg-devops.com/hyc-cloud-private-scratch-docker-local/ibmcom/bob-review:dev
+        onError: 'continue'
+        script: |
+          bob-review ci || true
       - name: detect-secrets
         when: 'true'
         include:
