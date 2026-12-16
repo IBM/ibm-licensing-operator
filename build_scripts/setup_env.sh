@@ -37,6 +37,7 @@ export ARTIFACTORY_TOKEN
 GIT_BRANCH="$(get_env git-branch)"
 export GIT_BRANCH
 GIT_COMMIT="$(get_env git-commit)"
+echo $GIT_COMMIT
 export GIT_COMMIT
 DOCKER_REGISTRY="$(get_env DOCKER_REGISTRY)"
 export DOCKER_REGISTRY
