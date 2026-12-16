@@ -59,10 +59,29 @@ import (
 	// +kubebuilder:scaffold:imports
 )
 
+const logLevelEnvVarName = "LOG_LEVEL"
+
 var (
 	scheme   = runtime.NewScheme()
 	setupLog = ctrl.Log.WithName("setup")
 )
+
+// getLoggerLevel returns the log level set in the LOG_LEVEL environment variable (e.g. debug, info, warn, error).
+// Info is used when the variable is not set. The operator exits when the value is invalid.
+func getLoggerLevel() zapcore.Level {
+	levelString := os.Getenv(logLevelEnvVarName)
+	if levelString == "" {
+		return zapcore.InfoLevel
+	}
+
+	level, err := zapcore.ParseLevel(levelString)
+	if err != nil {
+		fmt.Println("Logger level configuration error", err)
+		os.Exit(1)
+	}
+
+	return level
+}
 
 func printVersion() {
 	setupLog.Info(fmt.Sprintf("Operator Version: %s", version.Version))
@@ -118,8 +137,10 @@ func main() {
 			"Enabling this will ensure there is only one active controller manager.")
 	flag.Parse()
 
+	// Production logger (no panics on DPanic), the level is set with the LOG_LEVEL environment variable, Info by default
 	ctrl.SetLogger(zap.New(func(o *zap.Options) {
-		o.Development = true
+		o.Development = false
+		o.Level = getLoggerLevel()
 		o.TimeEncoder = zapcore.RFC3339TimeEncoder
 	}))
 
