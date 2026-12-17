@@ -138,11 +138,14 @@ func main() {
 	flag.Parse()
 
 	// Production logger (no panics on DPanic), the level is set with the LOG_LEVEL environment variable, Info by default
-	ctrl.SetLogger(zap.New(func(o *zap.Options) {
-		o.Development = false
-		o.Level = getLoggerLevel()
-		o.TimeEncoder = zapcore.RFC3339TimeEncoder
-	}))
+	ctrl.SetLogger(zap.New(
+		zap.UseDevMode(false),
+		zap.ConsoleEncoder(),
+		func(o *zap.Options) {
+			o.Level = getLoggerLevel()
+			o.TimeEncoder = zapcore.RFC3339TimeEncoder
+		},
+	))
 
 	printVersion()
 
