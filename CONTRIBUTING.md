@@ -40,7 +40,7 @@ Repo maintainers can assign you an issue or pull request by leaving a
 ## Linting prerequisite
 
 - git
-- go version v1.26+
+- go version v1.27+
 - All linting tools are automatically installed when running `make install-linters`
 
 | linting tool                                                            | version                                                                      | notes                                                                                                                             |
@@ -71,7 +71,7 @@ Then try downloading newer golang version from [golang.org](https://golang.org) 
 
 It was tested to work with these environment variables and setup:
 
-- go version go1.26 linux/amd64
+- go version go1.27 linux/amd64
 - Red Hat Enterprise Linux 8
 - GOROOT=/usr/local/go
 - GOPATH=$HOME/go

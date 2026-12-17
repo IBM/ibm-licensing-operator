@@ -1,6 +1,6 @@
 module github.com/IBM/ibm-licensing-operator
 
-go 1.26.12
+go 1.27.5
 
 require (
 	emperror.dev/errors v0.8.1
