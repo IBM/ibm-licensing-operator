@@ -58,7 +58,7 @@ Run these in order before opening a PR (an installed pre-commit git hook also ru
 
 ## Environment expectations
 
-- go **1.26+**, `GO111MODULE=on`, `GOROOT` pointing at the 1.26 toolchain.
+- go **1.27+**, `GO111MODULE=on`, `GOROOT` pointing at the 1.27 toolchain.
 - All tools installed locally via `make install-all-tools` (see [[setup-tools]]).
 
 ## macOS git-hook tip
