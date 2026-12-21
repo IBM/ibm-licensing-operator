@@ -15,7 +15,7 @@ tasks:
           - docker-socket
           - dind
       - name: unit-test
-        image: icr.io/continuous-delivery/base-images/base:v1.19.0
+        image: icr.io/continuous-delivery/base-images/base:v1.29.0
         displayName: Build, test and publish multiarch image
         include:
           - dind
