@@ -182,6 +182,19 @@ func UpdateResource(reqLogger *logr.Logger, client c.Client,
 
 	err := client.Update(context.TODO(), expectedResource)
 	if err != nil {
+		// Delete and create is only safe when the expected resource can be created. Otherwise the delete would
+		// remove the working resource (e.g. a running Deployment) and the create would fail with the same error.
+		// Only Invalid errors prove that the resource is rejected. Other dry-run failures (webhook denials of dry-run
+		// requests, timeouts, RBAC) say nothing about the resource, so they must not block the delete and recreate fallback.
+		if dryRunErr := dryRunCreate(client, expectedResource); dryRunErr != nil {
+			if apierrors.IsInvalid(dryRunErr) {
+				return reconcile.Result{}, fmt.Errorf("could not update %s %s/%s and the expected resource is rejected by the API server, "+
+					"the existing one is left unchanged: %w", resTypeString, foundResource.GetNamespace(), foundResource.GetName(), dryRunErr)
+			}
+			(*reqLogger).Info("Dry-run create failed with an error other than Invalid, continuing with delete and recreate",
+				"Namespace", foundResource.GetNamespace(), "Name", foundResource.GetName(), "error", dryRunErr.Error())
+		}
+
 		// only need to delete resource as new will be recreated on next reconciliation
 		(*reqLogger).Info("Could not update "+resTypeString+", due to having not compatible changes between expected and updated resource, "+
 			"will try to delete it and create new one...", "Namespace", foundResource.GetNamespace(), "Name", foundResource.GetName())
@@ -202,6 +215,22 @@ func UpdateResource(reqLogger *logr.Logger, client c.Client,
 	(*reqLogger).Info("Updated "+resTypeString+" successfully", "Namespace", expectedResource.GetNamespace(), "Name", expectedResource.GetName())
 	// Resource updated - return and do not requeue as it might not consider extra values
 	return reconcile.Result{}, nil
+}
+
+// dryRunCreate asks the API server to validate the resource as if it were created, without persisting it.
+// The resource still exists at this point, so AlreadyExists is the expected answer for a valid resource:
+// the API server validates the object before it checks for existence.
+func dryRunCreate(client c.Client, resource ResourceObject) error {
+	toCreate, ok := resource.DeepCopyObject().(c.Object)
+	if !ok {
+		return nil
+	}
+	toCreate.SetResourceVersion("")
+	err := client.Create(context.TODO(), toCreate, c.DryRunAll)
+	if err == nil || apierrors.IsAlreadyExists(err) {
+		return nil
+	}
+	return err
 }
 
 func UpdateServiceIfNeeded(reqLogger *logr.Logger, client c.Client, expectedService *corev1.Service, foundService *corev1.Service) (reconcile.Result, error) {
