@@ -25,7 +25,7 @@ OPERATOR_SDK_VERSION ?= v1.42.1
 YQ_VERSION ?= v4.52.4
 KUSTOMIZE_VERSION ?= v5.8.1
 CONTROLLER_GEN_VERSION ?= v0.20.1
-GOLANGCI_LINT_VERSION ?= v2.11.2
+GOLANGCI_LINT_VERSION ?= v2.16.0
 GOIMPORTS_VERSION ?= v0.43.0
 SHELLCHECK_VERSION ?= v0.11.0
 YAMLLINT_VERSION ?= 1.37.1
@@ -699,7 +699,7 @@ golangci-lint: $(GOLANGCI_LINT) ## Install golangci-lint if not present in LOCAL
 $(GOLANGCI_LINT): $(LOCALBIN)
 	@test -x $(GOLANGCI_LINT) && $(GOLANGCI_LINT) --version 2>/dev/null | grep -q "$(GOLANGCI_LINT_VERSION:v%=%)" && echo "golangci-lint $(GOLANGCI_LINT_VERSION) already installed" || \
 		( echo "Installing golangci-lint $(GOLANGCI_LINT_VERSION)..." && \
-		  curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(LOCALBIN) $(GOLANGCI_LINT_VERSION) )
+		  GOBIN=$(LOCALBIN) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) )
 
 .PHONY: goimports
 goimports: $(GOIMPORTS) ## Install goimports if not present in LOCALBIN

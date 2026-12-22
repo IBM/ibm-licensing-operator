@@ -21,19 +21,28 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
+const (
+	envName1    = "env1"
+	envName2    = "env2"
+	envValue1   = "val1"
+	volumeNameA = "Volume A"
+	volumeNameB = "Volume B"
+	secretNameB = "Secret B"
+)
+
 var (
 	defaultMode int32 = 420
 	trueVar           = true
 )
 
 var Envs1 = []corev1.EnvVar{
-	{Name: "env1", Value: "val1"},
-	{Name: "env2", Value: "env2"},
+	{Name: envName1, Value: envValue1},
+	{Name: envName2, Value: envName2},
 }
 
 var Envs2 = []corev1.EnvVar{
-	{Name: "env1", Value: "val1"},
-	{Name: "env2", Value: "env2"},
+	{Name: envName1, Value: envValue1},
+	{Name: envName2, Value: envName2},
 	{Name: "env3", Value: "env3"},
 }
 
@@ -42,27 +51,27 @@ var Envs3 = []corev1.EnvVar{
 }
 
 var Envs5 = []corev1.EnvVar{
-	{Name: "env1", Value: "val3"},
-	{Name: "env2", Value: "env2"},
+	{Name: envName1, Value: "val3"},
+	{Name: envName2, Value: envName2},
 }
 
 var Envs6 = []corev1.EnvVar{
-	{Name: "env1", Value: "val1"},
-	{Name: "env2", Value: "env2", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "secret-a"}}}},
+	{Name: envName1, Value: envValue1},
+	{Name: envName2, Value: envName2, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "secret-a"}}}},
 }
 
 var Envs7 = []corev1.EnvVar{
-	{Name: "env1", Value: "val1"},
-	{Name: "env2", Value: "env2", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "secret-b"}}}},
+	{Name: envName1, Value: envValue1},
+	{Name: envName2, Value: envName2, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "secret-b"}}}},
 }
 
 var Volumes1 = []corev1.Volume{
-	{Name: "Volume A", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameA, VolumeSource: corev1.VolumeSource{
 		EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: resource.NewQuantity(600*1024*1024, resource.BinarySI)},
 	}},
-	{Name: "Volume B", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameB, VolumeSource: corev1.VolumeSource{
 		Secret: &corev1.SecretVolumeSource{
-			SecretName:  "Secret B",
+			SecretName:  secretNameB,
 			DefaultMode: &defaultMode,
 			Optional:    &trueVar,
 		},
@@ -70,25 +79,25 @@ var Volumes1 = []corev1.Volume{
 }
 
 var Volumes1DiffOrder = []corev1.Volume{
-	{Name: "Volume B", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameB, VolumeSource: corev1.VolumeSource{
 		Secret: &corev1.SecretVolumeSource{
-			SecretName:  "Secret B",
+			SecretName:  secretNameB,
 			DefaultMode: &defaultMode,
 			Optional:    &trueVar,
 		},
 	}},
-	{Name: "Volume A", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameA, VolumeSource: corev1.VolumeSource{
 		EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: resource.NewQuantity(600*1024*1024, resource.BinarySI)},
 	}},
 }
 
 var Volumes1AdditionalVolume = []corev1.Volume{
-	{Name: "Volume A", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameA, VolumeSource: corev1.VolumeSource{
 		EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: resource.NewQuantity(600*1024*1024, resource.BinarySI)},
 	}},
-	{Name: "Volume B", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameB, VolumeSource: corev1.VolumeSource{
 		Secret: &corev1.SecretVolumeSource{
-			SecretName:  "Secret B",
+			SecretName:  secretNameB,
 			DefaultMode: &defaultMode,
 			Optional:    &trueVar,
 		},
@@ -99,12 +108,12 @@ var Volumes1AdditionalVolume = []corev1.Volume{
 }
 
 var Volumes1DiffEmptyDirSize = []corev1.Volume{
-	{Name: "Volume A", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameA, VolumeSource: corev1.VolumeSource{
 		EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: resource.NewQuantity(800*1024*1024, resource.BinarySI)},
 	}},
-	{Name: "Volume B", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameB, VolumeSource: corev1.VolumeSource{
 		Secret: &corev1.SecretVolumeSource{
-			SecretName:  "Secret B",
+			SecretName:  secretNameB,
 			DefaultMode: &defaultMode,
 			Optional:    &trueVar,
 		},
@@ -115,9 +124,9 @@ var Volumes2 = []corev1.Volume{
 	{Name: "Volume C", VolumeSource: corev1.VolumeSource{
 		EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: resource.NewQuantity(600*1024*1024, resource.BinarySI)},
 	}},
-	{Name: "Volume B", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameB, VolumeSource: corev1.VolumeSource{
 		Secret: &corev1.SecretVolumeSource{
-			SecretName:  "Secret B",
+			SecretName:  secretNameB,
 			DefaultMode: &defaultMode,
 			Optional:    &trueVar,
 		},
@@ -125,9 +134,9 @@ var Volumes2 = []corev1.Volume{
 }
 
 var Volumes3 = []corev1.Volume{
-	{Name: "Volume B", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameB, VolumeSource: corev1.VolumeSource{
 		Secret: &corev1.SecretVolumeSource{
-			SecretName:  "Secret B",
+			SecretName:  secretNameB,
 			DefaultMode: &defaultMode,
 			Optional:    &trueVar,
 		},
@@ -135,12 +144,12 @@ var Volumes3 = []corev1.Volume{
 }
 
 var Volumes4 = []corev1.Volume{
-	{Name: "Volume A", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameA, VolumeSource: corev1.VolumeSource{
 		EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: resource.NewQuantity(600*1024*1024, resource.BinarySI)},
 	}},
-	{Name: "Volume B", VolumeSource: corev1.VolumeSource{
+	{Name: volumeNameB, VolumeSource: corev1.VolumeSource{
 		Secret: &corev1.SecretVolumeSource{
-			SecretName:  "Secret B",
+			SecretName:  secretNameB,
 			DefaultMode: &defaultMode,
 		},
 	}},

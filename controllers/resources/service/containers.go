@@ -28,6 +28,8 @@ import (
 )
 
 const (
+	envValueTrue                    = "true"
+	envValueFalse                   = "false"
 	softwareCentralProductionURL    = "https://swc.saas.ibm.com"
 	softwareCentralSandboxURL       = "https://sandbox.swc.saas.ibm.com"
 	softwareCentralDefaultFrequency = "5 0 * * *"
@@ -81,19 +83,19 @@ func getLicensingEnvironmentVariables(spec operatorv1alpha1.IBMLicensingSpec) []
 	if spec.IsRHMPEnabled() {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "enable.metrics",
-			Value: "true",
+			Value: envValueTrue,
 		})
 	}
 	if spec.IsAlertingEnabled() {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "enable.alerting",
-			Value: "true",
+			Value: envValueTrue,
 		})
 	}
 	if spec.IsChargebackEnabled() {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "ENABLE_CHARGEBACK",
-			Value: "true",
+			Value: envValueTrue,
 		})
 
 		if spec.ChargebackRetentionPeriod != nil {
@@ -119,25 +121,25 @@ func getLicensingEnvironmentVariables(spec operatorv1alpha1.IBMLicensingSpec) []
 	if !spec.IsNodeCpuCappingEnabled() {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "NODE_CPU_CAPPING_ENABLED",
-			Value: "false",
+			Value: envValueFalse,
 		})
 	}
 	if !spec.IsKubeRBACAuthEnabled() {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "KUBE_RBAC_AUTH_ENABLED",
-			Value: "false",
+			Value: envValueFalse,
 		})
 	}
 	if !spec.AreCustomResourcesEnabled() {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "CUSTOM_RESOURCES_ENABLED",
-			Value: "false",
+			Value: envValueFalse,
 		})
 	}
 	if spec.IsNamespaceScopeEnabled() {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "NAMESPACE_SCOPE_ENABLED",
-			Value: "true",
+			Value: envValueTrue,
 		})
 		if spec.IsCustomNamespaceScopeConfigMap() {
 			customNsConfigMapName := spec.GetCustomNamespaceScopeConfigMap()
@@ -176,13 +178,13 @@ func getLicensingEnvironmentVariables(spec operatorv1alpha1.IBMLicensingSpec) []
 	if !spec.IsURLBasedAuthEnabled() {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "URL_AUTH_ENABLED",
-			Value: "false",
+			Value: envValueFalse,
 		})
 	}
 	if spec.IsPrometheusQuerySourceEnabled() && resources.IsServiceCAAPI {
 		environmentVariables = append(environmentVariables, corev1.EnvVar{
 			Name:  "PROMETHEUS_QUERY_SOURCE_ENABLED",
-			Value: "true",
+			Value: envValueTrue,
 		})
 		url := spec.GetPrometheusQuerySourceURL()
 		if url != "" {
@@ -223,7 +225,7 @@ func getLicensingEnvironmentVariables(spec operatorv1alpha1.IBMLicensingSpec) []
 			environmentVariables = append(environmentVariables, []corev1.EnvVar{
 				{
 					Name:  "VALIDATE_REPORTER_CERTS",
-					Value: "true",
+					Value: envValueTrue,
 				},
 			}...)
 		}

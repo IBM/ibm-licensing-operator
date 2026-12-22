@@ -169,7 +169,7 @@ func LabelsForMeta(instance *operatorv1alpha1.IBMLicensing) map[string]string {
 }
 
 func LabelsForServiceMonitor(instance *operatorv1alpha1.IBMLicensing) map[string]string {
-	return MergeWithSpecLabels(instance, map[string]string{ServiceMonitorSelectorLabel: "true"})
+	return MergeWithSpecLabels(instance, map[string]string{ServiceMonitorSelectorLabel: envValueTrue})
 }
 
 func LabelsForLicensingPod(instance *operatorv1alpha1.IBMLicensing) map[string]string {
