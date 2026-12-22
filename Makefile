@@ -548,7 +548,7 @@ catalogsource: opm yq
 	$(YQ) -i '.annotations."operators.operatorframework.io.bundle.channel.default.v1" =  "${DEFAULT_CHANNEL}"' ./bundle/metadata/annotations.yaml
 	docker build -f bundle.Dockerfile -t ${REGISTRY}/${BUNDLE_IMG} .
 	$(call push_and_record,bundle,${REGISTRY}/${BUNDLE_IMG})
-	$(OPM) index add --permissive -c ${PODMAN} --bundles ${REGISTRY}/${BUNDLE_IMG} --tag ${REGISTRY}/${CATALOG_IMG}
+	$(OPM) index add --permissive -c docker --bundles ${REGISTRY}/${BUNDLE_IMG} --tag ${REGISTRY}/${CATALOG_IMG}
 	$(call push_and_record,catalog,${REGISTRY}/${CATALOG_IMG})
 ifneq (${DEVOPS_STREAM},)
 	docker tag ${REGISTRY}/${CATALOG_IMG} ${REGISTRY}/${DEVOPS_CATALOG_IMG}
@@ -566,7 +566,7 @@ catalogsource-development: opm yq
 	$(YQ) -i '.annotations."operators.operatorframework.io.bundle.channel.default.v1" =  "${DEFAULT_CHANNEL}"' ./bundle/metadata/annotations.yaml
 	docker build -f bundle.Dockerfile -t ${SCRATCH_REGISTRY}/${BUNDLE_IMG} .
 	$(call push_and_record,bundle,${SCRATCH_REGISTRY}/${BUNDLE_IMG})
-	$(OPM) index add -c ${PODMAN} --bundles ${SCRATCH_REGISTRY}/${BUNDLE_IMG} --tag ${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_COMMIT}
+	$(OPM) index add -c docker --bundles ${SCRATCH_REGISTRY}/${BUNDLE_IMG} --tag ${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_COMMIT}
 	docker tag ${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_COMMIT} ${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_BRANCH_TAG}
 	$(call push_and_record,catalog,${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_COMMIT})
 	$(call push_and_record,catalog,${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_BRANCH_TAG})
@@ -744,12 +744,6 @@ install-helm-unittest: helm ## Install helm-unittest plugin if not present
 	@$(HELM) plugin list | grep -q "unittest" && echo "helm-unittest already installed" || \
 		( echo "Installing helm-unittest $(HELM_UNITTEST_VERSION)..." && \
 		  $(HELM) plugin install https://github.com/helm-unittest/helm-unittest --version $(HELM_UNITTEST_VERSION) --verify=false )
-
-ifeq (, $(shell which podman))
-PODMAN=docker
-else
-PODMAN=podman
-endif
 
 .PHONY: all opm build bundle-build bundle pre-bundle kustomize catalogsource controller-gen generate docker-build docker-push deploy manifests run install uninstall code-dev check lint test coverage-kind coverage build multiarch-image csv clean help operator-sdk yq golangci-lint goimports shellcheck yamllint hadolint mdl install-all-tools install-operator-sdk install-opm install-controller-gen install-kustomize install-yq install-detect-secrets install-goimports install-linters verify-installed-tools audit scorecard print-published-images test/helm install-helm-unittest
 
