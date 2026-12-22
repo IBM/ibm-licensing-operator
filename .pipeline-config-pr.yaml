@@ -15,7 +15,7 @@ tasks:
           - docker-socket
           - dind
       - name: unit-test
-        image: icr.io/continuous-delivery/base-images/base:v1.19.0
+        image: icr.io/continuous-delivery/base-images/base:v1.29.0
         displayName: Build, test and publish multiarch image
         include:
           - dind
@@ -40,6 +40,9 @@ tasks:
           collect-evidence --asset-type "repo" --asset-key "app-repo" --status "success" --tool-type "misc" --evidence-type "com.ibm.unit_tests"
 
           : > .published-images.txt
+
+          echo "Registering QEMU binfmt handlers for cross-platform builds"
+          docker run --rm --privileged tonistiigi/binfmt:qemu-v10.2.3-68 --install ppc64le,s390x
 
           echo "=========================================="
           echo "Building amd64 image"

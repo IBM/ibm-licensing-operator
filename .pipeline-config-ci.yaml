@@ -27,7 +27,7 @@ tasks:
       - name: setup
         when: 'false'
       - name: unit-test
-        image: icr.io/continuous-delivery/base-images/base:v1.19.0
+        image: icr.io/continuous-delivery/base-images/base:v1.29.0
         displayName: Run tests
         runtimeClassName: medium
         onError: 'stopAndFail'
@@ -54,7 +54,7 @@ tasks:
         include:
           - dind
           - docker-socket
-        image: icr.io/continuous-delivery/base-images/base:v1.19.0
+        image: icr.io/continuous-delivery/base-images/base:v1.29.0
         runtimeClassName: medium
         onError: 'stopAndFail'
         script: |
@@ -67,6 +67,9 @@ tasks:
           source ./build_scripts/install_dependencies.sh
 
           : > .published-images.txt
+
+          echo "Registering QEMU binfmt handlers for cross-platform builds"
+          docker run --rm --privileged tonistiigi/binfmt:qemu-v10.2.3-68 --install ppc64le,s390x
 
           if [ "$GIT_BRANCH" = "master" ]; then
             echo "=========================================="

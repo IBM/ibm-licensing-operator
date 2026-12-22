@@ -25,6 +25,12 @@ echo "Create cluster for Scorecard tests"
 
 echo "Install OLM:"
 kubectl apply --server-side -f https://github.com/operator-framework/operator-lifecycle-manager/releases/download/v0.41.0/crds.yaml
+for crd in olmconfigs.operators.coreos.com operatorgroups.operators.coreos.com; do
+  n=0; until [[ "$(kubectl get crd "${crd}" -o jsonpath='{.status.conditions[?(@.type=="Established")].status}' 2>/dev/null)" == "True" ]]; do
+    n=$((n + 1)); ((n < 60)) || { echo "CRD ${crd} was not established in time"; exit 1; }
+    sleep 2
+  done
+done
 kubectl apply --server-side -f https://github.com/operator-framework/operator-lifecycle-manager/releases/download/v0.41.0/olm.yaml
 
 echo "Install Gateway API CRDs:"
