@@ -215,6 +215,9 @@ $(eval DOCKER_BUILD_OPTS := --build-arg "IMAGE_NAME=$(IMAGE_NAME)" --build-arg "
 
 # Keep images in the docker v2s2 format: attestations (provenance/SBOM) would wrap them in an OCI image index
 DOCKER_V2S2_OPTS := --provenance=false --sbom=false
+# Docker 29+ uses the containerd image store, which pushes OCI media types with a separate `docker push`
+# whatever was built, so images must be built and pushed in a single buildx call
+DOCKER_V2S2_PUSH_OPTS := --output type=registry,oci-mediatypes=false
 
 ifeq ($(BUILD_LOCALLY),0)
     ifneq ("$(realpath $(DEST))", "$(realpath $(PWD))")
@@ -284,36 +287,38 @@ build:
 	@echo "Building the $(IMAGE_NAME) binary for $(LOCAL_ARCH)..."
 	@GOARCH=$(LOCAL_ARCH) common/scripts/gobuild.sh bin/$(IMAGE_NAME) ./main.go
 
-build-push-image: build-image push-image
-
-build-image: $(CONFIG_DOCKER_TARGET) build
+build-image: $(CONFIG_DOCKER_TARGET) build ## Create a docker image locally
 	@echo $(DOCKER_BUILD_OPTS)
 	@echo "Building the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
-	@docker build $(DOCKER_V2S2_OPTS) --platform linux/$(LOCAL_ARCH) -t $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
+	@docker buildx build $(DOCKER_V2S2_OPTS) --load --platform linux/$(LOCAL_ARCH) -t $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
 
-push-image: $(CONFIG_DOCKER_TARGET) build-image
-	@echo "Pushing the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
-	$(call push_and_record,operator,$(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION))
+build-push-image: $(CONFIG_DOCKER_TARGET) build ## Build and push image
+	@echo $(DOCKER_BUILD_OPTS)
+	@echo "Building and pushing the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
 ifeq ($(LOCAL_ARCH),amd64)
-	@echo "Tagging the $(IMAGE_NAME)-$(LOCAL_ARCH) image with branch name $(GIT_BRANCH_TAG)..."
-	docker tag $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(GIT_BRANCH_TAG)
-	$(call push_and_record,operator,$(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(GIT_BRANCH_TAG))
+	docker buildx build $(DOCKER_V2S2_OPTS) $(DOCKER_V2S2_PUSH_OPTS) --platform linux/$(LOCAL_ARCH) -t $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) -t $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(GIT_BRANCH_TAG) $(DOCKER_BUILD_OPTS) -f Dockerfile .
+	@echo "operator|$(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION)" >> $(PUBLISHED_IMAGES_FILE)
+	@echo "operator|$(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(GIT_BRANCH_TAG)" >> $(PUBLISHED_IMAGES_FILE)
+else
+	docker buildx build $(DOCKER_V2S2_OPTS) $(DOCKER_V2S2_PUSH_OPTS) --platform linux/$(LOCAL_ARCH) -t $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
+	@echo "operator|$(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION)" >> $(PUBLISHED_IMAGES_FILE)
 endif
-
-build-push-image-development: build-image-development push-image-development ## Build, push image
 
 build-image-development: $(CONFIG_DOCKER_TARGET) build ## Create a docker image locally
 	@echo $(DOCKER_BUILD_OPTS)
 	@echo "Building the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
-	@docker build $(DOCKER_V2S2_OPTS) --platform linux/$(LOCAL_ARCH) -t $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
+	@docker buildx build $(DOCKER_V2S2_OPTS) --load --platform linux/$(LOCAL_ARCH) -t $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
 
-push-image-development: $(CONFIG_DOCKER_TARGET) build-image-development ## Push previously created image to scratch registry
-	@echo "Pushing the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
-	$(call push_and_record,operator,$(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION))
+build-push-image-development: $(CONFIG_DOCKER_TARGET) build ## Build and push image to scratch registry
+	@echo $(DOCKER_BUILD_OPTS)
+	@echo "Building and pushing the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
 ifeq ($(LOCAL_ARCH),amd64)
-	@echo "Tagging the $(IMAGE_NAME)-$(LOCAL_ARCH) image with branch name $(GIT_BRANCH_TAG)..."
-	docker tag $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(GIT_BRANCH_TAG)
-	$(call push_and_record,operator,$(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(GIT_BRANCH_TAG))
+	docker buildx build $(DOCKER_V2S2_OPTS) $(DOCKER_V2S2_PUSH_OPTS) --platform linux/$(LOCAL_ARCH) -t $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) -t $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(GIT_BRANCH_TAG) $(DOCKER_BUILD_OPTS) -f Dockerfile .
+	@echo "operator|$(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION)" >> $(PUBLISHED_IMAGES_FILE)
+	@echo "operator|$(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(GIT_BRANCH_TAG)" >> $(PUBLISHED_IMAGES_FILE)
+else
+	docker buildx build $(DOCKER_V2S2_OPTS) $(DOCKER_V2S2_PUSH_OPTS) --platform linux/$(LOCAL_ARCH) -t $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
+	@echo "operator|$(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION)" >> $(PUBLISHED_IMAGES_FILE)
 endif
 
 ##@ SHA Digest section

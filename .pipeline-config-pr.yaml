@@ -41,6 +41,9 @@ tasks:
 
           : > .published-images.txt
 
+          echo "Registering QEMU binfmt handlers for cross-platform builds"
+          docker run --rm --privileged tonistiigi/binfmt:qemu-v10.2.3-68 --install ppc64le,s390x
+
           echo "=========================================="
           echo "Building amd64 image"
           echo "=========================================="
