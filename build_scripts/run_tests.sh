@@ -25,6 +25,7 @@ echo "Create cluster for Scorecard tests"
 
 echo "Install OLM:"
 kubectl apply --server-side -f https://github.com/operator-framework/operator-lifecycle-manager/releases/download/v0.41.0/crds.yaml
+kubectl wait --for=condition=Established --timeout=120s crd/olmconfigs.operators.coreos.com crd/operatorgroups.operators.coreos.com
 kubectl apply --server-side -f https://github.com/operator-framework/operator-lifecycle-manager/releases/download/v0.41.0/olm.yaml
 
 echo "Install Gateway API CRDs:"
