@@ -60,7 +60,7 @@ make clean          # deletes ./bin/
 | detect-secrets | IBM fork, tracks `master` (installed via `install-detect-secrets.sh`) |
 | helm | v4.1.4 (installed on demand by `make helm`, not by `install-all-tools`) |
 
-Go toolchain: **go 1.27.5** (see `go.mod`).
+Go toolchain: see `go.mod`.
 
 ## Notes
 

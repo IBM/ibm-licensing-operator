@@ -19,7 +19,7 @@ set -euo pipefail
 
 # Tool versions:
 export GO_VERSION="1.27.5"
-export GOLANGCI_LINT_VERSION="2.11.2"
+export GOLANGCI_LINT_VERSION="2.16.0"
 export OPERATOR_SDK_VERSION="v1.42.1"
 export KIND_VERSION="v0.31.0"
 
