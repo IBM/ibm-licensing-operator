@@ -213,6 +213,9 @@ endef
 
 $(eval DOCKER_BUILD_OPTS := --build-arg "IMAGE_NAME=$(IMAGE_NAME)" --build-arg "IMAGE_DISPLAY_NAME=$(IMAGE_DISPLAY_NAME)" --build-arg "IMAGE_MAINTAINER=$(IMAGE_MAINTAINER)" --build-arg "IMAGE_VENDOR=$(IMAGE_VENDOR)" --build-arg "IMAGE_VERSION=$(GIT_COMMIT)" --build-arg "VERSION=$(CSV_VERSION)" --build-arg "IMAGE_RELEASE=$(IMAGE_RELEASE)"  --build-arg "IMAGE_BUILDDATE=$(IMAGE_BUILDDATE)" --build-arg "IMAGE_DESCRIPTION=$(IMAGE_DESCRIPTION)" --build-arg "IMAGE_SUMMARY=$(IMAGE_SUMMARY)" --build-arg "IMAGE_OPENSHIFT_TAGS=$(IMAGE_OPENSHIFT_TAGS)" --build-arg "VCS_REF=$(VCS_REF)" --build-arg "IMAGE_NAME_ARCH=$(IMAGE_NAME)-$(LOCAL_ARCH)")
 
+# Keep images in the docker v2s2 format: attestations (provenance/SBOM) would wrap them in an OCI image index
+DOCKER_V2S2_OPTS := --provenance=false --sbom=false
+
 ifeq ($(BUILD_LOCALLY),0)
     ifneq ("$(realpath $(DEST))", "$(realpath $(PWD))")
         $(error Please run 'make' from $(DEST). Current directory is $(PWD))
@@ -286,7 +289,7 @@ build-push-image: build-image push-image
 build-image: $(CONFIG_DOCKER_TARGET) build
 	@echo $(DOCKER_BUILD_OPTS)
 	@echo "Building the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
-	@docker build --platform linux/$(LOCAL_ARCH) -t $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
+	@docker build $(DOCKER_V2S2_OPTS) --platform linux/$(LOCAL_ARCH) -t $(REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
 
 push-image: $(CONFIG_DOCKER_TARGET) build-image
 	@echo "Pushing the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
@@ -302,7 +305,7 @@ build-push-image-development: build-image-development push-image-development ## 
 build-image-development: $(CONFIG_DOCKER_TARGET) build ## Create a docker image locally
 	@echo $(DOCKER_BUILD_OPTS)
 	@echo "Building the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
-	@docker build --platform linux/$(LOCAL_ARCH) -t $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
+	@docker build $(DOCKER_V2S2_OPTS) --platform linux/$(LOCAL_ARCH) -t $(SCRATCH_REGISTRY)/$(IMAGE_NAME)-$(LOCAL_ARCH):$(VERSION) $(DOCKER_BUILD_OPTS) -f Dockerfile .
 
 push-image-development: $(CONFIG_DOCKER_TARGET) build-image-development ## Push previously created image to scratch registry
 	@echo "Pushing the $(IMAGE_NAME) docker image for $(LOCAL_ARCH)..."
@@ -546,9 +549,9 @@ catalogsource: opm yq
 	$(YQ) -i '.spec.install.spec.deployments[0].spec.template.spec.containers[0].env[0].value = "${REGISTRY}/${IBM_LICENSING_IMAGE}:${CSV_VERSION}"' ./bundle/manifests/ibm-licensing-operator.clusterserviceversion.yaml
 	$(YQ) -i '.annotations."operators.operatorframework.io.bundle.channels.v1" =  "${CHANNELS}"' ./bundle/metadata/annotations.yaml
 	$(YQ) -i '.annotations."operators.operatorframework.io.bundle.channel.default.v1" =  "${DEFAULT_CHANNEL}"' ./bundle/metadata/annotations.yaml
-	docker build -f bundle.Dockerfile -t ${REGISTRY}/${BUNDLE_IMG} .
+	docker build $(DOCKER_V2S2_OPTS) -f bundle.Dockerfile -t ${REGISTRY}/${BUNDLE_IMG} .
 	$(call push_and_record,bundle,${REGISTRY}/${BUNDLE_IMG})
-	$(OPM) index add --permissive -c ${PODMAN} --bundles ${REGISTRY}/${BUNDLE_IMG} --tag ${REGISTRY}/${CATALOG_IMG}
+	BUILDX_NO_DEFAULT_ATTESTATIONS=1 $(OPM) index add --permissive -c docker --bundles ${REGISTRY}/${BUNDLE_IMG} --tag ${REGISTRY}/${CATALOG_IMG}
 	$(call push_and_record,catalog,${REGISTRY}/${CATALOG_IMG})
 ifneq (${DEVOPS_STREAM},)
 	docker tag ${REGISTRY}/${CATALOG_IMG} ${REGISTRY}/${DEVOPS_CATALOG_IMG}
@@ -564,9 +567,9 @@ catalogsource-development: opm yq
 	$(YQ) -i '.spec.install.spec.deployments[0].spec.template.spec.containers[0].env[0].value = "${OPERAND_IMAGE_DEV}:${OPERAND_IMAGE_TAG_DEV}"' ./bundle/manifests/ibm-licensing-operator.clusterserviceversion.yaml
 	$(YQ) -i '.annotations."operators.operatorframework.io.bundle.channels.v1" =  "${CHANNELS}"' ./bundle/metadata/annotations.yaml
 	$(YQ) -i '.annotations."operators.operatorframework.io.bundle.channel.default.v1" =  "${DEFAULT_CHANNEL}"' ./bundle/metadata/annotations.yaml
-	docker build -f bundle.Dockerfile -t ${SCRATCH_REGISTRY}/${BUNDLE_IMG} .
+	docker build $(DOCKER_V2S2_OPTS) -f bundle.Dockerfile -t ${SCRATCH_REGISTRY}/${BUNDLE_IMG} .
 	$(call push_and_record,bundle,${SCRATCH_REGISTRY}/${BUNDLE_IMG})
-	$(OPM) index add -c ${PODMAN} --bundles ${SCRATCH_REGISTRY}/${BUNDLE_IMG} --tag ${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_COMMIT}
+	BUILDX_NO_DEFAULT_ATTESTATIONS=1 $(OPM) index add -c docker --bundles ${SCRATCH_REGISTRY}/${BUNDLE_IMG} --tag ${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_COMMIT}
 	docker tag ${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_COMMIT} ${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_BRANCH_TAG}
 	$(call push_and_record,catalog,${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_COMMIT})
 	$(call push_and_record,catalog,${SCRATCH_REGISTRY}/${CATALOG_IMG_BASE}:${GIT_BRANCH_TAG})
@@ -744,12 +747,6 @@ install-helm-unittest: helm ## Install helm-unittest plugin if not present
 	@$(HELM) plugin list | grep -q "unittest" && echo "helm-unittest already installed" || \
 		( echo "Installing helm-unittest $(HELM_UNITTEST_VERSION)..." && \
 		  $(HELM) plugin install https://github.com/helm-unittest/helm-unittest --version $(HELM_UNITTEST_VERSION) --verify=false )
-
-ifeq (, $(shell which podman))
-PODMAN=docker
-else
-PODMAN=podman
-endif
 
 .PHONY: all opm build bundle-build bundle pre-bundle kustomize catalogsource controller-gen generate docker-build docker-push deploy manifests run install uninstall code-dev check lint test coverage-kind coverage build multiarch-image csv clean help operator-sdk yq golangci-lint goimports shellcheck yamllint hadolint mdl install-all-tools install-operator-sdk install-opm install-controller-gen install-kustomize install-yq install-detect-secrets install-goimports install-linters verify-installed-tools audit scorecard print-published-images test/helm install-helm-unittest
 

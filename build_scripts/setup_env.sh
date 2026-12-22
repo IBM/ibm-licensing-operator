@@ -30,13 +30,13 @@ export GOFLAGS="-buildvcs=false"
 export LICENSING_NAMESPACE="ibm-licensing"
 
 # Re-exporting build pipeline variables:
-ARTIFACTORY_USERNAME="$(get_env ARTIFACTORY_USERNAME)"
+ARTIFACTORY_USERNAME="$(get_secret ARTIFACTORY_USERNAME)"
 export ARTIFACTORY_USERNAME
-ARTIFACTORY_TOKEN="$(get_env ARTIFACTORY_TOKEN)"
+ARTIFACTORY_TOKEN="$(get_secret ARTIFACTORY_TOKEN)"
 export ARTIFACTORY_TOKEN
 GIT_BRANCH="$(get_env git-branch)"
 export GIT_BRANCH
 GIT_COMMIT="$(get_env git-commit)"
 export GIT_COMMIT
-DOCKER_REGISTRY="$(get_env DOCKER_REGISTRY)"
+DOCKER_REGISTRY="$(get_secret DOCKER_REGISTRY)"
 export DOCKER_REGISTRY
