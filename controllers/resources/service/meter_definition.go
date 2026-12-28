@@ -27,6 +27,20 @@ import (
 	operatorv1alpha1 "github.com/IBM/ibm-licensing-operator/api/v1alpha1"
 )
 
+const (
+	meterGroup                  = "{{ .Label.productId}}.licensing.ibm.com"
+	meterOwnerKind              = "IBMLicensing"
+	meterOwnerAPIVersion        = "operator.ibm.com/v1alpha1"
+	meterAggregationMax         = "max"
+	meterLabelMetricID          = "metricId"
+	meterLabelParentMetricID    = "parentMetricId"
+	meterLabelProductID         = "productId"
+	meterLabelParentProductID   = "parentProductId"
+	meterValueLabel             = "{{ .Label.value}}"
+	meterDateLabel              = "{{ .Label.date}}"
+	meterParentMetricIDTemplate = "{{ .Label.parentMetricId}}"
+)
+
 func GetMeterDefinitionList(instance *operatorv1alpha1.IBMLicensing) []*rhmp.MeterDefinition {
 	return []*rhmp.MeterDefinition{
 		getCloudPakMeterDefinition(instance),
@@ -43,8 +57,8 @@ func getCloudPakMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.M
 			Namespace: instance.Spec.InstanceNamespace,
 		},
 		Spec: rhmp.MeterDefinitionSpec{
-			Group: "{{ .Label.productId}}.licensing.ibm.com",
-			Kind:  "IBMLicensing",
+			Group: meterGroup,
+			Kind:  meterOwnerKind,
 			ResourceFilters: []rhmp.ResourceFilter{
 				{
 					Namespace: &rhmp.NamespaceFilter{
@@ -52,8 +66,8 @@ func getCloudPakMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.M
 					},
 					OwnerCRD: &rhmp.OwnerCRDFilter{
 						GroupVersionKind: rhmpcommon.GroupVersionKind{
-							APIVersion: "operator.ibm.com/v1alpha1",
-							Kind:       "IBMLicensing",
+							APIVersion: meterOwnerAPIVersion,
+							Kind:       meterOwnerKind,
 						},
 					},
 					WorkloadType: rhmpcommon.WorkloadTypeService,
@@ -61,15 +75,15 @@ func getCloudPakMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.M
 			},
 			Meters: []rhmp.MeterWorkload{
 				{
-					Name:               "{{ .Label.productId}}.licensing.ibm.com",
-					Aggregation:        "max",
+					Name:               meterGroup,
+					Aggregation:        meterAggregationMax,
 					Period:             &metav1.Duration{Duration: 24 * time.Hour},
 					WorkloadType:       rhmpcommon.WorkloadTypeService,
 					Metric:             "{{ .Label.metricId}}",
 					Query:              "avg_over_time(product_license_usage{}[1d])",
-					GroupBy:            []string{"metricId", "productId"},
-					ValueLabelOverride: "{{ .Label.value}}",
-					DateLabelOverride:  "{{ .Label.date}}",
+					GroupBy:            []string{meterLabelMetricID, meterLabelProductID},
+					ValueLabelOverride: meterValueLabel,
+					DateLabelOverride:  meterDateLabel,
 				},
 			},
 		},
@@ -83,7 +97,7 @@ func getProductMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.Me
 			Namespace: instance.Spec.InstanceNamespace,
 		},
 		Spec: rhmp.MeterDefinitionSpec{
-			Group: "{{ .Label.productId}}.licensing.ibm.com",
+			Group: meterGroup,
 			Kind:  "IBMLicensing-Bundle",
 			ResourceFilters: []rhmp.ResourceFilter{
 				{
@@ -92,8 +106,8 @@ func getProductMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.Me
 					},
 					OwnerCRD: &rhmp.OwnerCRDFilter{
 						GroupVersionKind: rhmpcommon.GroupVersionKind{
-							APIVersion: "operator.ibm.com/v1alpha1",
-							Kind:       "IBMLicensing",
+							APIVersion: meterOwnerAPIVersion,
+							Kind:       meterOwnerKind,
 						},
 					},
 					WorkloadType: rhmpcommon.WorkloadTypeService,
@@ -101,15 +115,18 @@ func getProductMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.Me
 			},
 			Meters: []rhmp.MeterWorkload{
 				{
-					Name:               "{{ .Label.productId}}.licensing.ibm.com",
-					Aggregation:        "max",
-					Period:             &metav1.Duration{Duration: 24 * time.Hour},
-					WorkloadType:       rhmpcommon.WorkloadTypeService,
-					Metric:             "{{ .Label.parentMetricId}}",
-					Query:              "avg_over_time(product_license_usage_details{}[1d])",
-					GroupBy:            []string{"metricId", "productId", "parentMetricId", "parentProductId", "productConversionRatio"},
-					ValueLabelOverride: "{{ .Label.value}}",
-					DateLabelOverride:  "{{ .Label.date}}",
+					Name:         meterGroup,
+					Aggregation:  meterAggregationMax,
+					Period:       &metav1.Duration{Duration: 24 * time.Hour},
+					WorkloadType: rhmpcommon.WorkloadTypeService,
+					Metric:       meterParentMetricIDTemplate,
+					Query:        "avg_over_time(product_license_usage_details{}[1d])",
+					GroupBy: []string{
+						meterLabelMetricID, meterLabelProductID, meterLabelParentMetricID,
+						meterLabelParentProductID, "productConversionRatio",
+					},
+					ValueLabelOverride: meterValueLabel,
+					DateLabelOverride:  meterDateLabel,
 				},
 			},
 		},
@@ -123,7 +140,7 @@ func getServiceMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.Me
 			Namespace: instance.Spec.InstanceNamespace,
 		},
 		Spec: rhmp.MeterDefinitionSpec{
-			Group: "{{ .Label.productId}}.licensing.ibm.com",
+			Group: meterGroup,
 			Kind:  "IBMLicensing-Service",
 			ResourceFilters: []rhmp.ResourceFilter{
 				{
@@ -132,8 +149,8 @@ func getServiceMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.Me
 					},
 					OwnerCRD: &rhmp.OwnerCRDFilter{
 						GroupVersionKind: rhmpcommon.GroupVersionKind{
-							APIVersion: "operator.ibm.com/v1alpha1",
-							Kind:       "IBMLicensing",
+							APIVersion: meterOwnerAPIVersion,
+							Kind:       meterOwnerKind,
 						},
 					},
 					WorkloadType: rhmpcommon.WorkloadTypeService,
@@ -142,14 +159,14 @@ func getServiceMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp.Me
 			Meters: []rhmp.MeterWorkload{
 				{
 					Name:               "Cp4d Capability",
-					Aggregation:        "max",
+					Aggregation:        meterAggregationMax,
 					Period:             &metav1.Duration{Duration: 24 * time.Hour},
 					WorkloadType:       rhmpcommon.WorkloadTypeService,
-					Metric:             "{{ .Label.parentMetricId}}",
+					Metric:             meterParentMetricIDTemplate,
 					Query:              "avg_over_time(cp4d_capability{}[1d])",
-					GroupBy:            []string{"metricId", "productId", "parentMetricId", "parentProductId", "topLevelProductId", "topLevelMetricId"},
-					ValueLabelOverride: "{{ .Label.value}}",
-					DateLabelOverride:  "{{ .Label.date}}",
+					GroupBy:            []string{meterLabelMetricID, meterLabelProductID, meterLabelParentMetricID, meterLabelParentProductID, "topLevelProductId", "topLevelMetricId"},
+					ValueLabelOverride: meterValueLabel,
+					DateLabelOverride:  meterDateLabel,
 				},
 			},
 		},
@@ -163,7 +180,7 @@ func getChargebackMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp
 			Namespace: instance.Spec.InstanceNamespace,
 		},
 		Spec: rhmp.MeterDefinitionSpec{
-			Group: "{{ .Label.productId}}.licensing.ibm.com",
+			Group: meterGroup,
 			Kind:  "IBMLicensing-{{ .Label.groupName}}",
 			ResourceFilters: []rhmp.ResourceFilter{
 				{
@@ -172,8 +189,8 @@ func getChargebackMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp
 					},
 					OwnerCRD: &rhmp.OwnerCRDFilter{
 						GroupVersionKind: rhmpcommon.GroupVersionKind{
-							APIVersion: "operator.ibm.com/v1alpha1",
-							Kind:       "IBMLicensing",
+							APIVersion: meterOwnerAPIVersion,
+							Kind:       meterOwnerKind,
 						},
 					},
 					WorkloadType: rhmpcommon.WorkloadTypeService,
@@ -181,15 +198,18 @@ func getChargebackMeterDefinition(instance *operatorv1alpha1.IBMLicensing) *rhmp
 			},
 			Meters: []rhmp.MeterWorkload{
 				{
-					Name:               "{{ .Label.productId}}.licensing.ibm.com",
-					Aggregation:        "max",
-					Period:             &metav1.Duration{Duration: 24 * time.Hour},
-					WorkloadType:       rhmpcommon.WorkloadTypeService,
-					Metric:             "{{ .Label.parentMetricId}}",
-					Query:              "avg_over_time(product_license_usage_chargeback{}[1d])",
-					GroupBy:            []string{"metricId", "productId", "parentMetricId", "parentProductId", "productConversionRatio"},
-					ValueLabelOverride: "{{ .Label.value}}",
-					DateLabelOverride:  "{{ .Label.date}}",
+					Name:         meterGroup,
+					Aggregation:  meterAggregationMax,
+					Period:       &metav1.Duration{Duration: 24 * time.Hour},
+					WorkloadType: rhmpcommon.WorkloadTypeService,
+					Metric:       meterParentMetricIDTemplate,
+					Query:        "avg_over_time(product_license_usage_chargeback{}[1d])",
+					GroupBy: []string{
+						meterLabelMetricID, meterLabelProductID, meterLabelParentMetricID,
+						meterLabelParentProductID, "productConversionRatio",
+					},
+					ValueLabelOverride: meterValueLabel,
+					DateLabelOverride:  meterDateLabel,
 				},
 			},
 		},

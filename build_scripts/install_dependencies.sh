@@ -32,7 +32,7 @@ echo "Go installed: $(go version)"
 
 # Install golangci-lint
 echo "Installing golangci-lint ${GOLANGCI_LINT_VERSION} ..."
-curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sudo sh -s -- -b /usr/local/bin "v${GOLANGCI_LINT_VERSION}"
+sudo env "PATH=$PATH" GOBIN=/usr/local/bin go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v${GOLANGCI_LINT_VERSION}"
 
 echo "golangci-lint installed: $(golangci-lint version)"
 

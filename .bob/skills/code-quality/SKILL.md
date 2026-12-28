@@ -66,7 +66,7 @@ Linters must be installed locally - see [[setup-tools]] (`make install-linters`)
 - The copyright-banner linter fails on new files missing the license header; copy the
   header from an existing file of the same type.
 - If `make check` fails with a `goboringcrypto.h` / OpenSSL error, your Go toolchain is
-  too old - install go 1.26+ and set `GOROOT` accordingly (see `CONTRIBUTING.md`).
+  too old - install the Go version specified in `go.mod` and set `GOROOT` accordingly (see `CONTRIBUTING.md`).
 
 ## Related skills
 
