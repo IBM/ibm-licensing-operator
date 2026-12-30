@@ -80,6 +80,8 @@ spec:
               value: {{ .Values.ibmLicensing.spec.features.kubeRBACAuthEnabled | quote }}
             - name: CUSTOM_RESOURCES_ENABLED
               value: {{ .Values.ibmLicensing.spec.features.customResourcesEnabled | quote }}
+            - name: HYPER_THREADING_THREADS_PER_CORE
+              value: {{ .Values.ibmLicensing.spec.features.hyperThreading.threadsPerCore | quote }}
             {{- if and (not .Values.ibmLicensing.spec.features.nssEnabled) (.Values.ibmLicensing.excludeNamespace) }}
             - name: EXCLUDE_NAMESPACE
               value: {{ .Values.ibmLicensing.excludeNamespace | quote }}

@@ -31,6 +31,9 @@ ibmLicensing:
       nodeCpuCappingEnabled: true
       kubeRBACAuthEnabled: true
       customResourcesEnabled: true
+      hyperThreading:
+        # Lowest HT/SMT value across worker nodes. Allowed: 1, 2, 4, 8
+        threadsPerCore: 1
     resources:
       limits:
         cpu: 500m
