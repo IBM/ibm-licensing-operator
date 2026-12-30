@@ -51,6 +51,7 @@ Red Hat OpenShift Container Platform 4.10 or newer on Linux x86_64, ppc64le, and
 | `ibmLicensing.spec.features.nodeCpuCappingEnabled` | Include node-level CPU capping | `true` |
 | `ibmLicensing.spec.features.kubeRBACAuthEnabled` | Protect the API with kube RBAC token review | `true` |
 | `ibmLicensing.spec.features.customResourcesEnabled` | Install the `IBMLicensing*` CRDs and read the `IBMLicensing*` custom resources. When `false`, the CRDs are not installed and the related RBAC rules are skipped. Changing it from `true` to `false` on an existing release makes Helm remove the CRDs, which deletes all existing `IBMLicensing*` custom resources | `true` |
+| `ibmLicensing.spec.features.hyperThreading.threadsPerCore` | Number of threads per core (HT/SMT), set as `HYPER_THREADING_THREADS_PER_CORE`. License Service divides measured CPU by this value. Use the lowest value across worker nodes. Allowed values: `1`, `2`, `4`, `8` | `1` |
 
 ### Resources
 

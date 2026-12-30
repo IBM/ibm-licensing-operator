@@ -21,6 +21,26 @@ tests:
           path: kind
           value: Deployment
 
+  # --- hyperThreading ---
+
+  - it: sets HYPER_THREADING_THREADS_PER_CORE to 1 by default
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HYPER_THREADING_THREADS_PER_CORE
+            value: "1"
+
+  - it: sets HYPER_THREADING_THREADS_PER_CORE from hyperThreading.threadsPerCore
+    set:
+      ibmLicensing.spec.features.hyperThreading.threadsPerCore: 2
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HYPER_THREADING_THREADS_PER_CORE
+            value: "2"
+
   # --- IBM-protected annotations always present ---
 
   - it: always sets IBM-required pod annotations
